@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { getState, runAction, verifyCertificate } from "@/lib/store";
 import { LayoutDashboard, Users, ClipboardList, CalendarDays, UserCheck, GraduationCap, Award, BookOpen, MessageSquare, BarChart3, Settings, FileText, LogOut, Search, Plus, Download, Printer, ShieldCheck, Clock, MapPin, CheckCircle2, XCircle, AlertTriangle, RefreshCw, Upload, Bell, Globe, Menu, X, ChevronRight, Star, QrCode, PlayCircle } from "lucide-react";
 
 type Any = any;
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const verifyHref = (certNo:string)=>`${BASE}/verify/?id=${encodeURIComponent(certNo)}`;
 const HINDI: Record<string,string> = { Dashboard:"डैशबोर्ड", Registry:"रजिस्ट्री", Nominations:"नामांकन", Batches:"बैच", Attendance:"उपस्थिति", Assessment:"मूल्यांकन", Certificates:"प्रमाणपत्र", Resources:"संसाधन", Feedback:"प्रतिक्रिया", Reports:"रिपोर्ट", Admin:"प्रशासन", Docs:"दस्तावेज़", Logout:"लॉग आउट", Search:"खोजें…" };
 const t = (s:string, hi:boolean)=> hi ? (HINDI[s]||s) : s;
 
@@ -32,19 +35,18 @@ export default function Home(){
   const [msg,setMsg]=useState("");
   const [session,setSession]=useState(900);
 
-  const load=()=>fetch("/api/state").then(r=>r.json()).then(setData);
+  const load=()=>getState().then(setData);
   useEffect(()=>{ load(); },[]);
   useEffect(()=>{ if(!user) return; const iv=setInterval(()=>setSession(s=>{ if(s<=1){ setUser(null); return 900;} return s-1;}),1000); return ()=>clearInterval(iv); },[user]);
   useEffect(()=>{ if(msg){ const id=setTimeout(()=>setMsg(""),4000); return ()=>clearTimeout(id);} },[msg]);
 
   const act=async(type:string,payload:Any)=>{
-    const r=await fetch("/api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,payload,user:user?.name||"System"})});
-    const j=await r.json();
+    const j=await runAction(type,payload,user?.name||"System");
     if(j.ok){ setMsg("✓ Saved successfully"); load(); } else setMsg("⚠ "+(j.error||"Failed"));
     return j;
   };
 
-  if(!data) return <div className="min-h-screen flex items-center justify-center bg-slate-100"><div className="text-center"><div className="w-12 h-12 border-4 border-blue-700 border-t-transparent rounded-full animate-spin mx-auto"/><p className="mt-4 text-slate-600 font-medium">Loading NELS Portal…</p><p className="text-xs text-slate-400">Connecting to PostgreSQL • Seeding demo data</p></div></div>;
+  if(!data) return <div className="min-h-screen flex items-center justify-center bg-slate-100"><div className="text-center"><div className="w-12 h-12 border-4 border-blue-700 border-t-transparent rounded-full animate-spin mx-auto"/><p className="mt-4 text-slate-600 font-medium">Loading NELS Portal…</p><p className="text-xs text-slate-400">Loading demo data</p></div></div>;
 
   if(!user) return <Login data={data} onLogin={(u:Any)=>{setUser(u); setSession(900);}} hi={hi} setHi={setHi}/>;
 
@@ -89,7 +91,7 @@ export default function Home(){
             </div>
             <div className="bg-amber-50 rounded-xl p-3 text-xs text-slate-600 mt-2">
               <p className="font-bold text-amber-800">Demo Mode</p>
-              <p className="mt-1">50 MOs • 13 districts • 4 batches seeded. All actions write to PostgreSQL & audit log.</p>
+              <p className="mt-1">50 MOs • 13 districts • 4 batches seeded. Demo mode: all actions are saved in this browser (localStorage) & audit log.</p>
             </div>
           </div>
         </aside>
@@ -111,7 +113,7 @@ export default function Home(){
         </main>
       </div>
       <footer className="bg-[#1a3a6b] text-blue-200 text-xs text-center py-4 px-4">
-        NELS Portal • Directorate of Medical Education, Uttarakhand • NIC / MeghRaj-compliant hosting • WCAG 2.1 AA • Helpline: 1800-XXX-XXXX • <a className="underline" href="/verify/NELS%2FUK%2F2026%2F1001">Verify a certificate</a>
+        NELS Portal • Directorate of Medical Education, Uttarakhand • NIC / MeghRaj-compliant hosting • WCAG 2.1 AA • Helpline: 1800-XXX-XXXX • <a className="underline" href={verifyHref("NELS/UK/2026/1001")}>Verify a certificate</a>
       </footer>
     </div>
   );
@@ -517,7 +519,7 @@ function Certificates({data,act,canWrite}:Any){
     const expiry=new Date(); expiry.setFullYear(expiry.getFullYear()+validYears);
     await act("certificate",{certNo,moId:+moId,batchId:+batchId,issueDate,expiryDate:expiry.toISOString().slice(0,10),status:"Valid"});
   };
-  const doVerify=async()=>{ const r=await fetch(`/api/verify/${encodeURIComponent(verifyId)}`); setVerifyRes(await r.json()); };
+  const doVerify=async()=>{ setVerifyRes(await verifyCertificate(verifyId)); };
   return (
     <div className="space-y-5">
       <div><h2 className="text-2xl font-black">Certification</h2><p className="text-sm text-slate-500">Auto-generated with unique ID & QR verification • Validity {validYears} years • Expiry alerts at 90 days</p></div>
@@ -556,11 +558,11 @@ function Certificates({data,act,canWrite}:Any){
               <p className="text-sm mt-3">has successfully completed <b>{data.batches.find((b:Any)=>b.id===selected.batchId)?.title}</b><br/>held at {data.batches.find((b:Any)=>b.id===selected.batchId)?.venue}</p>
               <div className="flex items-end justify-between mt-8 text-xs">
                 <div className="text-left"><p className="font-bold">Certificate No</p><p>{selected.certNo}</p><p className="mt-2">Issued: {selected.issueDate}</p><p>Valid till: <b>{selected.expiryDate}</b></p></div>
-                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent("https://nels.uk.gov.in/verify/"+selected.certNo)}`} alt="QR" className="border rounded-lg"/>
+                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent((typeof window!=="undefined"?window.location.origin:"")+verifyHref(selected.certNo))}`} alt="QR" className="border rounded-lg"/>
                 <div className="text-right"><p className="font-bold">Course Director</p><p className="mt-6 border-t pt-1">Signature & Seal</p></div>
               </div>
             </div>
-            <div className="flex gap-2 p-3"><button onClick={()=>window.print()} className="flex-1 bg-[#1a3a6b] text-white py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2"><Printer size={16}/> Print / Save PDF</button><a href={`/verify/${encodeURIComponent(selected.certNo)}`} target="_blank" className="flex-1 bg-emerald-600 text-white py-2.5 rounded-xl font-bold text-sm text-center">Open Verification Page</a><button onClick={()=>setSelected(null)} className="border px-4 rounded-xl text-sm">Close</button></div>
+            <div className="flex gap-2 p-3"><button onClick={()=>window.print()} className="flex-1 bg-[#1a3a6b] text-white py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2"><Printer size={16}/> Print / Save PDF</button><a href={verifyHref(selected.certNo)} target="_blank" className="flex-1 bg-emerald-600 text-white py-2.5 rounded-xl font-bold text-sm text-center">Open Verification Page</a><button onClick={()=>setSelected(null)} className="border px-4 rounded-xl text-sm">Close</button></div>
           </div>
         </div>
       )}

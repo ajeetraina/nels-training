@@ -1,14 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ShieldCheck, ShieldX, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { verifyCertificate } from "@/lib/store";
 
-export default function VerifyPage(){
-  const params = useParams();
-  const id = decodeURIComponent(params.id as string);
+function Verify(){
+  const id = useSearchParams().get("id") || "";
   const [data,setData]=useState<any>(null);
-  useEffect(()=>{ fetch(`/api/verify/${encodeURIComponent(id)}`).then(r=>r.json()).then(setData); },[id]);
+  useEffect(()=>{ verifyCertificate(id).then(setData); },[id]);
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-8">
@@ -26,8 +26,12 @@ export default function VerifyPage(){
             {data.certificate && <><p><b>Certificate No:</b> {data.certificate.certNo}</p><p><b>Issued:</b> {data.certificate.issueDate} • <b>Valid till:</b> {data.certificate.expiryDate}</p></>}
           </div>
         ) : <p className="text-center mt-6 text-red-600 font-medium">✗ {data.message}</p>}
-        <p className="text-xs text-slate-400 mt-6 text-center">This is a public verification service. No personal data beyond name & certificate details is disclosed (DPDP Act, 2023).</p>
+        <p className="text-xs text-slate-400 mt-6 text-center">Demo build: verification checks certificates stored in this browser. This is a public verification service. No personal data beyond name & certificate details is disclosed (DPDP Act, 2023).</p>
       </div>
     </div>
   );
+}
+
+export default function VerifyPage(){
+  return <Suspense fallback={null}><Verify/></Suspense>;
 }
