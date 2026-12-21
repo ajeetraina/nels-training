@@ -74,7 +74,7 @@ export default function Home(){
             <button onClick={()=>setHi(!hi)} className="flex items-center gap-1 bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full text-xs font-semibold"><Globe size={14}/> {hi?"EN":"हिंदी"}</button>
             <div className="hidden sm:flex items-center gap-1 bg-white/15 px-3 py-1.5 rounded-full text-xs"><Clock size={14}/> {Math.floor(session/60)}:{String(session%60).padStart(2,"0")}</div>
             <div className="text-right hidden md:block"><p className="text-sm font-semibold leading-tight">{user.name}</p><p className="text-[11px] text-blue-200">{role} • {user.district}</p></div>
-            <button onClick={()=>setUser(null)} className="bg-red-500/90 hover:bg-red-600 p-2 rounded-full" title="Logout"><LogOut size={16}/></button>
+            <button onClick={()=>setUser(null)} className="bg-red-500/90 hover:bg-red-600 p-2 rounded-full" title="Switch role"><LogOut size={16}/></button>
             {gated && <a href={`${BASE}/__logout/`} className="bg-white/15 hover:bg-white/25 p-2 rounded-full" title="Lock portal (require password again)"><Lock size={16}/></a>}
           </div>
         </div>
@@ -125,13 +125,6 @@ export default function Home(){
 
 /* ============ LOGIN ============ */
 function Login({data,onLogin,hi,setHi}:Any){
-  const [email,setEmail]=useState("admin@nels.uk.gov.in");
-  const [otp,setOtp]=useState("");
-  const [otpSent,setOtpSent]=useState(false);
-  const [mobile,setMobile]=useState("9412000001");
-  const [mode,setMode]=useState<"email"|"otp">("email");
-  const found=data.users.find((u:Any)=>u.email===email);
-  const doLogin=()=>{ if(found) onLogin(found); };
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1a3a6b] via-[#1e4a8a] to-emerald-900 flex items-center justify-center p-4">
       <div className="w-full max-w-5xl grid lg:grid-cols-2 gap-6 items-center">
@@ -148,34 +141,16 @@ function Login({data,onLogin,hi,setHi}:Any){
           <button onClick={()=>setHi(!hi)} className="mt-6 bg-white/15 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-2"><Globe size={15}/> {hi?"Switch to English":"हिंदी में देखें"}</button>
         </div>
         <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8">
-          <h2 className="text-xl font-bold text-slate-900">{hi?"लॉगिन करें":"Sign in"}</h2>
-          <p className="text-xs text-slate-500 mt-1">Email / Mobile OTP login • Password policy: 8+ chars, 1 upper, 1 digit • Session timeout 15 min</p>
-          <div className="flex gap-2 mt-5">
-            <button onClick={()=>setMode("email")} className={`flex-1 py-2 rounded-xl text-sm font-semibold ${mode==="email"?"bg-[#1a3a6b] text-white":"bg-slate-100"}`}>Email + Password</button>
-            <button onClick={()=>setMode("otp")} className={`flex-1 py-2 rounded-xl text-sm font-semibold ${mode==="otp"?"bg-[#1a3a6b] text-white":"bg-slate-100"}`}>Mobile OTP</button>
+          <h2 className="text-xl font-bold text-slate-900">{hi?"भूमिका चुनें":"Continue as"}</h2>
+          <p className="text-xs text-slate-500 mt-1">{hi?"पोर्टल में आप किस भूमिका से काम करेंगे, चुनें।":"Choose the role you want to work in. You can switch roles anytime from the header."}</p>
+          <div className="mt-5 space-y-2 max-h-[420px] overflow-y-auto">
+            {data.users.map((u:Any)=>(
+              <button key={u.id} onClick={()=>onLogin(u)} className="w-full text-left bg-slate-50 hover:bg-blue-50 hover:border-blue-300 border rounded-xl px-4 py-3 flex items-center gap-3 transition">
+                <span className="min-w-0 flex-1"><b className="block text-sm text-slate-900">{u.role}</b><span className="text-xs text-slate-500">{u.name}{u.district?` • ${u.district}`:""}</span></span>
+                <ChevronRight size={18} className="text-slate-400 shrink-0"/>
+              </button>
+            ))}
           </div>
-          {mode==="email" ? (
-            <div className="mt-4 space-y-3">
-              <label className="block text-xs font-semibold text-slate-600">Email<input value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-2.5 text-sm" placeholder="admin@nels.uk.gov.in"/></label>
-              <label className="block text-xs font-semibold text-slate-600">Password<input type="password" defaultValue="Nels@2026" className="mt-1 w-full border rounded-xl px-3 py-2.5 text-sm"/></label>
-              {found && <p className="text-xs bg-emerald-50 text-emerald-800 px-3 py-2 rounded-lg">✓ Role detected: <b>{found.role}</b> — {found.name}</p>}
-              {!found && <p className="text-xs bg-red-50 text-red-700 px-3 py-2 rounded-lg">No account for this email. Pick a demo account below.</p>}
-              <button onClick={doLogin} disabled={!found} className="w-full bg-[#1a3a6b] text-white py-3 rounded-xl font-bold disabled:opacity-40">Login →</button>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-3">
-              <label className="block text-xs font-semibold text-slate-600">Registered Mobile<input value={mobile} onChange={e=>setMobile(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-2.5 text-sm"/></label>
-              {!otpSent ? <button onClick={()=>setOtpSent(true)} className="w-full bg-[#1a3a6b] text-white py-3 rounded-xl font-bold">Send OTP (Demo: 123456)</button> : <>
-                <label className="block text-xs font-semibold text-slate-600">Enter OTP<input value={otp} onChange={e=>setOtp(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-2.5 text-sm" placeholder="123456"/></label>
-                <button onClick={()=>{ const u=data.users.find((x:Any)=>x.phone===mobile); if(u && otp==="123456") onLogin(u); else alert("Invalid OTP. Use 123456"); }} className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold">Verify & Login</button>
-              </>}
-            </div>
-          )}
-          <p className="text-xs font-bold text-slate-500 mt-6 mb-2">DEMO ACCOUNTS — click to autofill:</p>
-          <div className="space-y-1.5 max-h-44 overflow-y-auto">
-            {data.users.map((u:Any)=>(<button key={u.id} onClick={()=>{setEmail(u.email); setMobile(u.phone);}} className="w-full text-left bg-slate-50 hover:bg-blue-50 border rounded-xl px-3 py-2 text-xs flex justify-between"><span><b>{u.name}</b> • {u.role}</span><span className="text-slate-400">{u.email}</span></button>))}
-          </div>
-          <p className="text-[11px] text-slate-400 mt-4">SSO (State e-Praman) ready • Rate-limited • All logins audit-logged • DPDP Act 2023 compliant</p>
         </div>
       </div>
     </div>
