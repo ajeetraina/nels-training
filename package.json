@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:protected": "next build && node scripts/encrypt-site.mjs out",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"

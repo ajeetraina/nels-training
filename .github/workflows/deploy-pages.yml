@@ -29,6 +29,12 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - name: Encrypt site behind password
+        run: node scripts/encrypt-site.mjs out
+        env:
+          PORTAL_PASSWORD: ${{ secrets.PORTAL_PASSWORD }}
+          SESSION_HOURS: 12
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

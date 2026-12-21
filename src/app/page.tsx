@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { getState, runAction, verifyCertificate } from "@/lib/store";
-import { LayoutDashboard, Users, ClipboardList, CalendarDays, UserCheck, GraduationCap, Award, BookOpen, MessageSquare, BarChart3, Settings, FileText, LogOut, Search, Plus, Download, Printer, ShieldCheck, Clock, MapPin, CheckCircle2, XCircle, AlertTriangle, RefreshCw, Upload, Bell, Globe, Menu, X, ChevronRight, Star, QrCode, PlayCircle } from "lucide-react";
+import { LayoutDashboard, Users, ClipboardList, CalendarDays, UserCheck, GraduationCap, Award, BookOpen, MessageSquare, BarChart3, Settings, FileText, LogOut, Search, Plus, Download, Printer, ShieldCheck, Clock, MapPin, CheckCircle2, XCircle, AlertTriangle, RefreshCw, Upload, Bell, Globe, Menu, X, ChevronRight, Star, QrCode, PlayCircle, Lock } from "lucide-react";
 
 type Any = any;
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -34,6 +34,9 @@ export default function Home(){
   const [mobileNav,setMobileNav]=useState(false);
   const [msg,setMsg]=useState("");
   const [session,setSession]=useState(900);
+  // True when served through the password gate's decrypting service worker (protected build).
+  // Header only renders client-side (after data loads), so reading navigator here can't cause a hydration mismatch.
+  const [gated]=useState(()=>typeof navigator!=="undefined" && !!navigator.serviceWorker?.controller);
 
   const load=()=>getState().then(setData);
   useEffect(()=>{ load(); },[]);
@@ -72,6 +75,7 @@ export default function Home(){
             <div className="hidden sm:flex items-center gap-1 bg-white/15 px-3 py-1.5 rounded-full text-xs"><Clock size={14}/> {Math.floor(session/60)}:{String(session%60).padStart(2,"0")}</div>
             <div className="text-right hidden md:block"><p className="text-sm font-semibold leading-tight">{user.name}</p><p className="text-[11px] text-blue-200">{role} • {user.district}</p></div>
             <button onClick={()=>setUser(null)} className="bg-red-500/90 hover:bg-red-600 p-2 rounded-full" title="Logout"><LogOut size={16}/></button>
+            {gated && <a href={`${BASE}/__logout/`} className="bg-white/15 hover:bg-white/25 p-2 rounded-full" title="Lock portal (require password again)"><Lock size={16}/></a>}
           </div>
         </div>
       </header>
